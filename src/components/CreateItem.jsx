@@ -1,7 +1,35 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import Input from './Input'
+import { useState } from 'react'
+import { useItemStore } from '../store/UseItemStore'
+import { api } from '../api/api'
+import { getErrorMessage } from '../utils/getErrorMessage'
 
 const CreateItem = () => {
+    const [error, setError] = useState(null)
+    const navigate = useNavigate()
+    const getItems = useItemStore((state) => state.getItems)
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+        setError("")
+
+        const item = {
+            title: e.target.title.value,
+            description: e.target.description.value,
+            price: Number(e.target.price.value),
+        }
+        if (e.target.imageUrl.value) item.imageUrl =  e.target.imageUrl.value
+
+        try {
+            const res = await api.sendItems(item)
+            getItems()
+            navigate("/")
+        } catch (error) {
+            setError(getErrorMessage(error))
+        }
+    } 
+
     return (
         <div className="container">
             <div className="page-header">
@@ -9,7 +37,8 @@ const CreateItem = () => {
             </div>
 
             <div className="form-container">
-                <form id="create-item-form">
+                {error && <div className='alert aler-error active'>{error}</div>}
+                <form onSubmit={handleSubmit} id="create-item-form">
                     <div className="form-group">
                         <label className="form-label">
                             Название товара <span className="required">*</span>
@@ -84,7 +113,7 @@ const CreateItem = () => {
                     </div>
 
                     <div className="form-actions">
-                        <Link href="/" className="btn-cancel">
+                        <Link to="/" className="btn-cancel">
                             Отмена
                         </Link>
                         <button type="submit" className="btn-submit">
